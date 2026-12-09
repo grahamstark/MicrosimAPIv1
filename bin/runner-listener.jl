@@ -6,4 +6,4 @@ Claude helped ...
 import MicrosimAPIv1 as msa
 msa.create_logger( "listener-live")
 tasks = msa.create_scotben_queues(2)
-wait.(tasks)
+msa.watch_handlers(tasks)
