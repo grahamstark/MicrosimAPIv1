@@ -2,7 +2,7 @@
 const BIG_A = 9999999999
 
 @tags mutable struct SimpleParams{Float64} <: Subsys
-    taxrates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, agroup="Scottish Income Tax ", unit="%", prec=2))
+    taxrates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, agroup="Scottish Income Tax", unit="%", prec=2))
     taxbands :: Vector{Float64} & (edit=(; label="Thresholds", min=0.0, agroup="Scottish Income Tax", unit="£s pa", prec=0 ))
     nirates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, agroup="Employee National Insurance", unit="%", prec=2))
     nibands :: Vector{Float64} & (edit=(; label="Bands", min=0.0, agroup="Employee National Insurance", unit="£a pw", prec=2))
@@ -17,9 +17,9 @@ end
 
 @tags mutable struct UBIParams{Float64} <: Subsys
     abolished :: Bool & (edit=(; label="Don't Have A UBI (Please!)"))
-    taxrates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, group="Scottish Income Tax ", unit="%", prec=2))
+    taxrates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, agroup="Scottish Income Tax", unit="%", prec=2))
     taxbands :: Vector{Float64} & (edit=(; label="Thresholds", min=0.0, agroup="Scottish Income Tax", unit="£s pa", prec=0 ))
-    nirates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, group="Employee National Insurance", unit="%", prec=2))
+    nirates :: Vector{Float64} & (edit=(; label="Rates", min=0.0, max=100.0, agroup="Employee National Insurance", unit="%", prec=2))
     nibands :: Vector{Float64} & (edit=(; label="Bands", min=0.0, agroup="Employee National Insurance", unit="£s pw", prec=2))
     taxallowance :: Float64  & (edit=(; label="Income Tax Allowance", min=0.0, unit="£s pa", prec=0))
 
@@ -191,10 +191,10 @@ function map_simple_to_full!( sys ::  TaxBenefitSystem, sm :: SimpleParams )
     sys.uc.age_25_and_over = sm.uc_single
     sys.uc.threshold = roundm( sys.uc.threshold, p )
     sys.uc.age_18_24  = roundm( sys.uc.age_18_24 , p )
-    sys.uc.age_25_and_over  = roundm( sys.uc.age_25_and_over , p )
+    # age_25_and_over is set directly from sm.uc_single above: scaling it again here gave new^2/old.
     sys.uc.couple_both_under_25  = roundm( sys.uc.couple_both_under_25 , p )
     sys.uc.couple_oldest_25_plus  = roundm( sys.uc.couple_oldest_25_plus , p )
-    sys.uc.minimum_income_floor_hours = roundm( sys.uc.minimum_income_floor_hours, p )
+    # minimum_income_floor_hours is hours, not money, so isn't scaled.
     sys.uc.first_child   = roundm( sys.uc.first_child  , p )
     sys.uc.subsequent_child  = roundm( sys.uc.subsequent_child , p )
     sys.uc.disabled_child_lower  = roundm( sys.uc.disabled_child_lower , p )
