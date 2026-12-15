@@ -107,7 +107,7 @@ const output_upsert =
        on conflict( model_name, model_edition, param_hash, datatype, item )
        do update
            set data = \$6
-        returning *
+       returning * 
     """
 
 const user_create =
@@ -139,7 +139,7 @@ const run_upsert =
        on conflict( user_id, model_name, model_edition, run_id )
        do update
            set last_change = now(), qstatus=\$6, output_is_cached=\$7
-        returning *
+       returning *
     """
 const run_update =
     """
@@ -163,6 +163,7 @@ const set_qstatus =
 
 const clear_and_then_switch_qstatus =
     """
+    
     update runs set qstatus = \$2 where qstatus = \$1 and user_id=\$4 and model_name=\$5 and model_edition=\$6;
     update runs set qstatus = \$1 where run_id = \$2 and qstatus = \$3 and user_id=\$4 and model_name=\$5 and model_edition=\$6;
     """
@@ -212,7 +213,7 @@ const clear_run_states =
 
 const retrieve_latest_run =
     """
-    select * from runs where user_id = \$1 and model_name=\$2 and model_edition=\$3 and qstatus=\$4 order by last_change limit 1;
+    select * from runs where user_id = \$1 and model_name=\$2 and model_edition=\$3 and qstatus=\$4 order by last_change desc limit 1;
     """
 
 const retrieve_numbered_run =
@@ -268,6 +269,18 @@ const retrieve_model =
         models.model_name=\$1 and model_editions.model_edition=\$2 and model_editions.model_name=models.model_name
     """
 
+const find_runnable_run =
+"""
+	update runs set qstatus = 'L', last_change = now()
+		where (user_id, model_name, model_edition, run_id) = (
+			select user_id, model_name, model_edition, run_id
+			from runs
+			where qstatus = 'Q'
+			order by last_change
+			limit 1
+			for update skip locked )
+		returning *
+"""
 
 function get_avaliable_models_and_versions()::AbstractDataFrame
     r = rowtable( execonn( """
@@ -285,9 +298,9 @@ const Q_STATUSES = get_all_q_statuses()
 
 function get_queue_counts( user_id :: Union{Int,Nothing} = nothing )::Dict{Char,Integer}
     runs = if isnothing( user_id )
-        rowtable(execute( total_queue_counts ))
+        rowtable(execonn( total_queue_counts ))
     else
-        rowtable(execute( user_queue_counts, [user_id] ))
+        rowtable(execonn( user_queue_counts, [user_id] ))
     end
     d = Dict{Char,Integer}()
     for k in Q_STATUSES
@@ -403,7 +416,7 @@ function get_user( user_id ::Union{Int,Nothing} )::User
 
     function rs_to_user( r )
         rs = rowtable(r)[1]
-        User( rs.user_id, rs.email, rs.description, rs.password, rs.is_temp, rs.created, rs.expiry )
+        User( rs.user_id, rs.email, rs.password, rs.description, rs.is_temp, rs.created, rs.expiry )
     end
 
     function create_temp_user()
@@ -648,16 +661,14 @@ end
 return the earliest queued run rec or nothing.
 """
 function next_runnable_run()::Union{Run,Nothing}
-    r = rowtable(execonn( "select * from runs where qstatus='Q' order by last_change limit 1"))
-    run = if length( r ) == 0
-        nothing
-    else
-        run = rs_to_run( r[1] )
-        load_params!( run )
-        load_output!( run )
-        change_run_qstate!( run; qstatus='L', output_is_cached=run.output_is_cached )
-        run
+    r = rowtable(execonn( find_runnable_run ))
+    if isempty( r )
+    	return nothing
     end
+    run = rs_to_run( r[1] )     # qstatus is already 'L'
+    load_params!( run )
+    load_output!( run )
+    return run
 end
 
 """
