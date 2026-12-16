@@ -1,0 +1,1133 @@
+openapi: 3.1.0
+info:
+  title: MicrosimAPI v2 (draft)
+  version: 0.1.0-draft
+  summary: A model-neutral microsimulation API, compatible with PolicyEngine's /v2 API.
+  description: |
+    **DRAFT, 15 December 2026.** Nothing here is implemented yet.
+
+    Routes, request bodies and response envelopes in the **core** follow PolicyEngine's
+    `/v2` API as it stood on 8 December 2026 (`PolicyEngine/policyengine-api`,
+    `policyengine_api/fastapi_routes/v2`). A client written for that API should be able to
+    create policies and economy reports here and read the results.
+
+    Everything tagged **Extension** is MicrosimAPI's own. Extensions live on their own paths, never
+    as extra fields in core objects, because PolicyEngine's models forbid unknown fields
+    (`extra="forbid"`) and a strict client might reject them.
+
+    Conventions shared with PolicyEngine:
+    * every route takes `country_id` as a query parameter;
+    * successes are `{"status": "ok", "message": null, "result": ...}`;
+    * errors are `{"status": "error", "message": "...", "code": "..."}` with a proper HTTP status;
+    * ids are UUIDs; a missing `policy_id` or `dynamic_id` means current law.
+
+    Differences, all additions:
+    * a parameter value may name its parameter by `parameter_name` (its path) instead of `parameter_id`;
+    * policy ids are UUIDv5s of the policy's canonical content, so any server computes the same id
+      for the same content;
+    * parameter pages, an output catalogue, run progress and rendered outputs (Extension).
+
+  license:
+    name: TBD
+servers:
+  - url: https://microapi.virtual-worlds.scot:8444/v2
+    description: Proposed location (not live)
+
+tags:
+  - name: Metadata
+    description: Models, versions, parameters, regions. PolicyEngine-compatible.
+  - name: Policies
+    description: Immutable, content-addressed parameter changes. PolicyEngine-compatible.
+  - name: Dynamics
+    description: Behavioural assumptions, same shape as policies. PolicyEngine-compatible.
+  - name: Reports
+    description: Baseline-versus-reform comparisons and their runs. PolicyEngine-compatible.
+  - name: Extension
+    description: MicrosimAPI additions. Not in PolicyEngine.
+
+paths:
+
+  # ------------------------------------------------------------------ metadata
+  /countries:
+    get:
+      tags: [Metadata]
+      summary: Countries this server models
+      operationId: listCountries
+      responses:
+        "200":
+          description: Countries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountryListResponse"
+
+  /tax-benefit-models:
+    get:
+      tags: [Metadata]
+      summary: Models available
+      description: For ScotBen, one model, `scotben`, for country `uk`.
+      operationId: listModels
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      responses:
+        "200":
+          description: Models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelListResponse"
+
+  /tax-benefit-model-versions:
+    get:
+      tags: [Metadata]
+      summary: Model versions, with package and data versions
+      description: |
+        A version pins the model code and the data. The results cache is keyed by version, which
+        fixes the stale-cache problem in v1.
+      operationId: listModelVersions
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - name: tax_benefit_model_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelVersionListResponse"
+
+  /parameters:
+    get:
+      tags: [Metadata]
+      summary: The parameter catalog
+      description: |
+        Every parameter the model exposes, by path. For ScotBen the paths come from walking
+        `TaxBenefitSystem`, e.g. `it.non_savings_rates[2]`, `uc.age_25_and_over`.
+        Paged like PolicyEngine's (`offset`, `limit`, `has_more`).
+      operationId: listParameters
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { name: prefix, in: query, schema: { type: string }, description: "Only paths starting with this" }
+        - { $ref: "#/components/parameters/Offset" }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: A page of parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParameterPageResponse"
+
+  /parameters/{parameter_id}:
+    get:
+      tags: [Metadata]
+      summary: One parameter, with its current-law values by date
+      operationId: getParameter
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { name: parameter_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParameterDetailResponse"
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /regions:
+    get:
+      tags: [Metadata]
+      summary: Regions results can be produced for
+      description: For ScotBen, only `country/scotland`.
+      operationId: listRegions
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      responses:
+        "200":
+          description: Regions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegionListResponse"
+
+  # ------------------------------------------------------------------ policies
+  /policies:
+    post:
+      tags: [Policies]
+      summary: Store a policy (immutable; identical content returns the same id)
+      operationId: createPolicy
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolicyCreateRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "200":
+          description: Already stored; the existing policy is returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+
+  /policies/{policy_id}:
+    get:
+      tags: [Policies]
+      summary: Fetch a stored policy
+      operationId: getPolicy
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/PolicyId" }
+      responses:
+        "200":
+          description: The policy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------------ dynamics
+  /dynamics:
+    post:
+      tags: [Dynamics]
+      summary: Store behavioural assumptions
+      description: |
+        Same body as a policy, but naming dynamic parameters. For ScotBen these are the SFC
+        behavioural correction settings (on/off and elasticities), which v1 always applies.
+      operationId: createDynamic
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyCreateRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+
+  /dynamics/{dynamic_id}:
+    get:
+      tags: [Dynamics]
+      summary: Fetch a stored dynamic
+      operationId: getDynamic
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { name: dynamic_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The dynamic
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ------------------------------------------------------------------ reports
+  /reports:
+    post:
+      tags: [Reports]
+      summary: Create an economy report (and queue its first run)
+      description: |
+        Reports are deduplicated by definition: posting the same definition returns the existing
+        report, and its latest run if one exists. This is v1's results cache, made explicit.
+
+        Only `kind: economy` is in this draft. `household` and `budget_window` are listed in the
+        schema so the discriminator matches PolicyEngine's; this server answers them with 422
+        `unsupported_report_kind` until implemented.
+      operationId: createReport
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EconomyReportCreateRequest" }
+            example:
+              country_id: uk
+              kind: economy
+              year: 2026
+              region_code: country/scotland
+              baseline: {}
+              reform: { policy_id: 6f1c2a52-7e0b-5b6e-9c43-0d8f2c1b9a77 }
+      responses:
+        "201":
+          description: Created and queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportDetailResponse" }
+        "200":
+          description: An identical report exists; it is returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reports/{report_id}:
+    get:
+      tags: [Reports]
+      summary: A report, its status and (when succeeded) its result
+      description: |
+        Clients poll this until `status` is `succeeded` or `failed`. `run_id` picks a run;
+        otherwise the newest succeeded run on the current model version is used, as in PolicyEngine.
+      operationId: getReport
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+        - { name: run_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportDetailResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reports/{report_id}/runs:
+    get:
+      tags: [Reports]
+      summary: All runs of a report
+      operationId: listReportRuns
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+      responses:
+        "200":
+          description: Runs, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportRunListResponse" }
+    post:
+      tags: [Reports]
+      summary: Run a report again (e.g. on a newer model version)
+      description: |
+        Refused with 409 `run_exists` if a run on the current versions has succeeded, unless
+        `force` is true.
+      operationId: rerunReport
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                force: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportDetailResponse" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ------------------------------------------------------------------ extensions
+  /pages:
+    get:
+      tags: [Extension]
+      summary: Curated parameter pages
+      description: |
+        v1's `SimpleParams` and `UBIParams`, generalised. A page is an ordered, labelled view onto
+        catalog parameters, with validation rules. Front ends that don't want the whole catalog
+        build their forms from a page.
+      operationId: listPages
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      responses:
+        "200":
+          description: Pages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PageListResponse" }
+
+  /pages/{page_name}:
+    get:
+      tags: [Extension]
+      summary: A page's layout, rules and default values
+      operationId: getPage
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/PageName" }
+        - name: policy_id
+          in: query
+          description: Show the page's values under this policy instead of current law.
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PageDetailResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /pages/{page_name}/policies:
+    post:
+      tags: [Extension]
+      summary: Turn a filled-in page into a policy
+      description: |
+        Validates the page's values (min/max, precision, linked rate/band arrays, increasing
+        bands), maps them onto catalog parameters, including any derived changes such as
+        v1's uprating of related UC amounts, and stores the resulting ordinary policy.
+        The response is the same as `POST /policies`, so the policy can be inspected.
+      operationId: createPolicyFromPage
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/PageName" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PageValues" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "200":
+          description: Already stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDetailResponse" }
+        "422": { $ref: "#/components/responses/PageInvalid" }
+
+  /pages/{page_name}/validate:
+    post:
+      tags: [Extension]
+      summary: Check a page's values without storing anything
+      operationId: validatePage
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/PageName" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PageValues" }
+      responses:
+        "200":
+          description: Valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { const: ok }
+                  message: { type: "null" }
+                  result: { type: object, properties: { valid: { const: true } } }
+        "422": { $ref: "#/components/responses/PageInvalid" }
+
+  /outputs:
+    get:
+      tags: [Extension]
+      summary: The output catalogue
+      description: |
+        v1's `result_description` table: every item a run can produce, with the formats it comes in.
+        Data formats (`json`, `csv`) are listed alongside rendered ones (`html`, `svg`, `typ`).
+      operationId: listOutputs
+      parameters: [{ $ref: "#/components/parameters/CountryId" }]
+      responses:
+        "200":
+          description: Output items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutputCatalogResponse" }
+
+  /reports/{report_id}/runs/{run_id}/progress:
+    get:
+      tags: [Extension]
+      summary: Detailed progress of a running run
+      description: Per-thread phase and counts, as v1's `run_state`. Cheap to poll.
+      operationId: getRunProgress
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+        - { $ref: "#/components/parameters/RunId" }
+      responses:
+        "200":
+          description: Progress
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RunProgressResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reports/{report_id}/runs/{run_id}/outputs/{item}.{format}:
+    get:
+      tags: [Extension]
+      summary: One output item of a succeeded run
+      description: |
+        Rendered items are returned as their own media type, not wrapped in the JSON envelope.
+        `json` items are data and use the envelope.
+      operationId: getRunOutput
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+        - { $ref: "#/components/parameters/RunId" }
+        - { name: item, in: path, required: true, schema: { type: string }, example: dec_gl }
+        - name: format
+          in: path
+          required: true
+          schema: { type: string, enum: [json, csv, html, svg, typ] }
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json: { schema: { type: object } }
+            text/csv: { schema: { type: string } }
+            text/html: { schema: { type: string } }
+            image/svg+xml: { schema: { type: string } }
+            text/plain: { schema: { type: string }, example: "Typst source" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The run hasn't succeeded
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+
+  /reports/{report_id}/runs/{run_id}/bundle.zip:
+    get:
+      tags: [Extension]
+      summary: Everything from a run, with the PDF report (v1's `phunpack`)
+      operationId: getRunBundle
+      parameters:
+        - { $ref: "#/components/parameters/CountryId" }
+        - { $ref: "#/components/parameters/ReportId" }
+        - { $ref: "#/components/parameters/RunId" }
+      responses:
+        "200":
+          description: Zip archive
+          content:
+            application/zip: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+
+  parameters:
+    CountryId:
+      name: country_id
+      in: query
+      required: true
+      description: PolicyEngine country code. ScotBen serves `uk` (region `country/scotland`).
+      schema: { type: string, example: uk }
+    PolicyId:
+      name: policy_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ReportId:
+      name: report_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    PageName:
+      name: page_name
+      in: path
+      required: true
+      schema: { type: string, example: simple-2026a }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+
+  responses:
+    BadRequest:
+      description: Malformed request
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+    NotFound:
+      description: No such resource
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+    Conflict:
+      description: Conflicts with stored state
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+    TooLarge:
+      description: Body over 1 MiB
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+    Unprocessable:
+      description: Well-formed but invalid (unknown parameter, value out of range, unsupported kind)
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+    PageInvalid:
+      description: One or more page fields are invalid
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/PageErrorResponse" } }
+    TooManyRequests:
+      description: |
+        Queue limits reached (per client or overall). `Retry-After` says when to try again.
+        Not in PolicyEngine's spec; any client handles a 429.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } }
+
+  schemas:
+
+    # ---------------------------------------------------------------- envelopes
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [status, message]
+      properties:
+        status: { const: error }
+        message: { type: string, minLength: 1, description: For people; may change. }
+        code:
+          type: string
+          description: For programs; stable. E.g. `unknown_parameter`, `value_out_of_range`, `run_exists`, `unsupported_report_kind`.
+
+    PageErrorResponse:
+      description: Extension. An error with per-field messages, as v1's `errors` dict.
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code: { const: page_invalid }
+            field_errors:
+              type: object
+              additionalProperties: { type: array, items: { type: string } }
+              example: { taxbands: ["bands must increase"], uc_taper: ["must be at most 100"] }
+
+    # ---------------------------------------------------------------- metadata
+    Country:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string, example: uk }
+        label: { type: string, example: United Kingdom }
+    CountryListResponse:
+      $ref: "#/components/schemas/Ok_CountryList"
+    Ok_CountryList:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/Country" } }
+
+    TaxBenefitModel:
+      type: object
+      required: [id, name, country_id]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: scotben }
+        country_id: { type: string, example: uk }
+        description: { type: string }
+    ModelListResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/TaxBenefitModel" } }
+
+    TaxBenefitModelVersion:
+      type: object
+      required: [id, tax_benefit_model_id, version]
+      properties:
+        id: { type: string, format: uuid }
+        tax_benefit_model_id: { type: string, format: uuid }
+        version: { type: string, example: "ScottishTaxBenefitModel 0.9.3" }
+        data_version: { type: string, example: "FRS 2019-2023, HBAI 2023" }
+        released_at: { type: string, format: date-time }
+        is_current: { type: boolean }
+    ModelVersionListResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/TaxBenefitModelVersion" } }
+
+    Parameter:
+      type: object
+      required: [id, name, editable]
+      properties:
+        id: { type: string, format: uuid, description: "UUIDv5 of the model and `name`." }
+        name: { type: string, description: Path, example: "uc.age_25_and_over" }
+        label: { type: [string, "null"], example: "Universal Credit: allowance, single person aged 25 or over" }
+        description: { type: [string, "null"] }
+        unit: { type: [string, "null"], example: "currency-GBP", description: "Units as PolicyEngine writes them where one fits: `currency-GBP`, `/1` (a rate), `year`." }
+        period: { type: [string, "null"], enum: [week, month, year, null], description: "Extension: what a money amount is per. PolicyEngine encodes this in the parameter." }
+        editable: { type: boolean }
+        values:
+          type: array
+          items: { $ref: "#/components/schemas/DatedValue" }
+          description: Current-law values. In ScotBen a value runs from 6 April of its financial year.
+    DatedValue:
+      type: object
+      required: [value, start_date]
+      properties:
+        value: {}
+        start_date: { type: string, format: date-time }
+        end_date: { type: [string, "null"], format: date-time }
+    ParameterPageResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result:
+          type: object
+          required: [items, offset, limit, has_more]
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Parameter" } }
+            offset: { type: integer }
+            limit: { type: integer }
+            has_more: { type: boolean }
+    ParameterDetailResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: object, properties: { item: { $ref: "#/components/schemas/Parameter" } } }
+
+    Region:
+      type: object
+      required: [code, label]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: country/scotland }
+        label: { type: string, example: Scotland }
+        dataset_name: { type: string, example: frs_scotland_2019_2023 }
+    RegionListResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/Region" } }
+
+    # ---------------------------------------------------------------- policies
+    ParameterValueInput:
+      type: object
+      additionalProperties: false
+      required: [value, start_date]
+      description: |
+        As PolicyEngine's `PolicyParameterValueInput`, which requires `parameter_id`.
+        This API also accepts `parameter_name` (the path) instead: exactly one of the two.
+      oneOf:
+        - required: [parameter_id]
+        - required: [parameter_name]
+      properties:
+        parameter_id: { type: string, format: uuid }
+        parameter_name: { type: string, example: "it.non_savings_rates[3]" }
+        value:
+          description: A JSON value. NaN and infinities are refused.
+        start_date: { type: string, format: date-time }
+        end_date: { type: [string, "null"], format: date-time }
+
+    PolicyCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [country_id, tax_benefit_model_id, parameter_values]
+      properties:
+        country_id: { type: string, example: uk }
+        tax_benefit_model_id: { type: string, format: uuid }
+        parameter_values:
+          type: array
+          maxItems: 10000
+          items: { $ref: "#/components/schemas/ParameterValueInput" }
+          description: No two values may share a parameter and start date.
+      example:
+        country_id: uk
+        tax_benefit_model_id: 0b8e1c3e-2d1a-5f0e-8a7b-3c2d1e0f9a8b
+        parameter_values:
+          - { parameter_name: "it.non_savings_rates[3]", value: 0.22, start_date: "2026-04-06T00:00:00Z" }
+          - { parameter_name: "uc.taper", value: 0.50, start_date: "2026-04-06T00:00:00Z" }
+
+    PolicyParameterValue:
+      type: object
+      required: [id, parameter_id, parameter_name, value, start_date, end_date]
+      properties:
+        id: { type: string, format: uuid }
+        parameter_id: { type: string, format: uuid }
+        parameter_name: { type: string }
+        value: {}
+        start_date: { type: string, format: date-time }
+        end_date: { type: [string, "null"], format: date-time }
+
+    Policy:
+      type: object
+      required: [id, country_id, tax_benefit_model_id, created_at, updated_at, parameter_values]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            UUIDv5 of the canonical content (values sorted by parameter and date, names not ids,
+            numbers in shortest round-trip form). Same content, same id, on any server.
+        country_id: { type: string }
+        tax_benefit_model_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        parameter_values: { type: array, items: { $ref: "#/components/schemas/PolicyParameterValue" } }
+    PolicyDetailResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result:
+          type: object
+          required: [item]
+          properties:
+            item: { $ref: "#/components/schemas/Policy" }
+
+    # ---------------------------------------------------------------- reports
+    PolicyChoice:
+      type: object
+      additionalProperties: false
+      description: A simulation's policy and dynamic. Missing or null means current law.
+      properties:
+        policy_id: { type: [string, "null"], format: uuid }
+        dynamic_id: { type: [string, "null"], format: uuid }
+
+    EconomyReportCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [country_id, kind, year, region_code, baseline, reform]
+      properties:
+        country_id: { type: string }
+        kind:
+          type: string
+          enum: [economy, household, budget_window]
+          description: Only `economy` is implemented in this draft.
+        label: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        year: { type: integer, minimum: 1900, maximum: 2200, description: "For ScotBen, the financial year starting in April of this year." }
+        region_code: { type: string, example: country/scotland }
+        baseline: { $ref: "#/components/schemas/PolicyChoice" }
+        reform: { $ref: "#/components/schemas/PolicyChoice" }
+
+    RunStatus:
+      type: string
+      enum: [pending, running, succeeded, failed]
+      description: |
+        v1 queue codes map as: `Q` → pending; `L`, `X` → running; `C`, `D` → succeeded; `Z` → failed.
+        `E` (editing) disappears: editing is the client's business.
+
+    ReportRun:
+      type: object
+      required: [id, status, country_package_version, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        country_package_version: { type: string, description: The model version used. }
+        policyengine_version:
+          type: string
+          description: |
+            Kept for compatibility. For a non-PolicyEngine engine, the engine's API version,
+            e.g. `microsimapi 2.0.0-draft`. To agree with PolicyEngine.
+        baseline_simulation_run_id: { type: string, format: uuid }
+        reform_simulation_run_id: { type: [string, "null"], format: uuid }
+        error_message: { type: [string, "null"], description: "Short and safe to show; details stay in the server log." }
+        created_at: { type: string, format: date-time }
+        started_at: { type: [string, "null"], format: date-time }
+        completed_at: { type: [string, "null"], format: date-time }
+
+    Report:
+      type: object
+      required: [id, country_id, kind, year, region_code, baseline_simulation, reform_simulation, status, run, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        country_id: { type: string }
+        kind: { const: economy }
+        label: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        year: { type: integer }
+        region_code: { type: string }
+        dataset_name: { type: [string, "null"] }
+        baseline_simulation:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            policy_id: { type: [string, "null"], format: uuid }
+            dynamic_id: { type: [string, "null"], format: uuid }
+        reform_simulation:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            policy_id: { type: [string, "null"], format: uuid }
+            dynamic_id: { type: [string, "null"], format: uuid }
+        options: { type: object }
+        created_at: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [not_run, pending, running, succeeded, failed]
+        run:
+          oneOf:
+            - $ref: "#/components/schemas/ReportRun"
+            - type: "null"
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/EconomyResult"
+            - type: "null"
+          description: Present when `status` is `succeeded`.
+
+    ReportDetailResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { $ref: "#/components/schemas/Report" }
+
+    ReportRunListResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/ReportRun" } }
+
+    # ---------------------------------------------------------------- economy result
+    BaselineReform:
+      type: object
+      required: [baseline, reform]
+      properties:
+        baseline: { type: number }
+        reform: { type: number }
+
+    EconomyResult:
+      type: object
+      description: |
+        PolicyEngine's economy result, field for field. Sections ScotBen can't produce are null,
+        which PolicyEngine's schema already allows for the nullable ones. The non-nullable ones
+        ScotBen can't fill (`poverty_by_gender` needs checking) are discussed in the README.
+        Money is annual £; shares and rates are fractions (0.2), not percentages (20).
+      required: [model_version, data_version, budget, detailed_budget, decile, inequality, poverty, poverty_by_gender, intra_decile]
+      properties:
+        model_version: { type: string }
+        data_version: { type: string }
+        spm_provenance: { type: "null", description: US only. }
+        budget:
+          type: object
+          required: [tax_revenue_impact, state_tax_revenue_impact, benefit_spending_impact, budgetary_impact, households, baseline_net_income]
+          properties:
+            tax_revenue_impact: { type: number }
+            state_tax_revenue_impact: { type: number, description: "0 for the UK." }
+            benefit_spending_impact: { type: number }
+            budgetary_impact: { type: number, description: "tax_revenue_impact − benefit_spending_impact" }
+            households: { type: number, description: Weighted count. }
+            baseline_net_income: { type: number }
+        detailed_budget:
+          type: object
+          description: Keyed by programme, e.g. `income_tax`, `universal_credit`, `scottish_child_payment`.
+          additionalProperties:
+            type: object
+            required: [baseline, reform, difference, is_tax]
+            properties:
+              baseline: { type: number }
+              reform: { type: number }
+              difference: { type: number }
+              is_tax: { type: [boolean, "null"] }
+        decile:
+          $ref: "#/components/schemas/DecileChange"
+        intra_decile:
+          $ref: "#/components/schemas/IntraDecile"
+        wealth_decile:
+          oneOf: [{ $ref: "#/components/schemas/DecileChange" }, { type: "null" }]
+        intra_wealth_decile:
+          oneOf: [{ $ref: "#/components/schemas/IntraDecile" }, { type: "null" }]
+        inequality:
+          type: object
+          required: [gini, top_10_pct_share, top_1_pct_share]
+          properties:
+            gini: { $ref: "#/components/schemas/BaselineReform" }
+            top_10_pct_share: { $ref: "#/components/schemas/BaselineReform" }
+            top_1_pct_share: { $ref: "#/components/schemas/BaselineReform" }
+        poverty:
+          type: object
+          required: [poverty, deep_poverty]
+          description: "ScotBen: relative poverty (60% of median) and deep poverty (50%), before housing costs unless agreed otherwise."
+          properties:
+            poverty: { $ref: "#/components/schemas/AgePoverty" }
+            deep_poverty: { $ref: "#/components/schemas/AgePoverty" }
+        poverty_by_gender:
+          type: object
+          required: [poverty, deep_poverty]
+          properties:
+            poverty:
+              type: object
+              properties: { male: { $ref: "#/components/schemas/BaselineReform" }, female: { $ref: "#/components/schemas/BaselineReform" } }
+            deep_poverty:
+              type: object
+              properties: { male: { $ref: "#/components/schemas/BaselineReform" }, female: { $ref: "#/components/schemas/BaselineReform" } }
+        poverty_by_race: { type: "null", description: US only. }
+        labor_supply_response: { type: "null", description: "Not computed by ScotBen. See dynamics." }
+        constituency_impact: { type: "null" }
+        local_authority_impact: { type: "null", description: "ScotBen could fill this for Scottish councils later." }
+        congressional_district_impact: { type: "null" }
+        cliff_impact: { type: "null" }
+
+    DecileChange:
+      type: object
+      required: [average, relative]
+      properties:
+        average:
+          type: object
+          description: Change in mean household net income, keys "1" to "10".
+          additionalProperties: { type: number }
+        relative:
+          type: object
+          description: The same as a fraction of the decile's baseline mean.
+          additionalProperties: { type: number }
+
+    IntraDecile:
+      type: object
+      required: [deciles, all]
+      description: |
+        Shares of people by size of gain or loss. Category names to be copied exactly from
+        PolicyEngine (believed to be "Gain more than 5%", "Gain less than 5%", "No change",
+        "Lose less than 5%", "Lose more than 5%"); check before implementing.
+      properties:
+        deciles:
+          type: object
+          additionalProperties: { type: array, items: { type: number }, minItems: 10, maxItems: 10 }
+        all:
+          type: object
+          additionalProperties: { type: number }
+
+    AgePoverty:
+      type: object
+      required: [child, adult, senior, all]
+      properties:
+        child: { $ref: "#/components/schemas/BaselineReform" }
+        adult: { $ref: "#/components/schemas/BaselineReform" }
+        senior: { $ref: "#/components/schemas/BaselineReform" }
+        all: { $ref: "#/components/schemas/BaselineReform" }
+
+    # ---------------------------------------------------------------- extensions
+    PageSummary:
+      type: object
+      required: [name, title]
+      properties:
+        name: { type: string, example: simple-2026a }
+        title: { type: string, example: Basic set of ScotBen parameters }
+        description: { type: string }
+    PageListResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/PageSummary" } }
+
+    PageField:
+      type: object
+      required: [key, label, type]
+      description: One form field. Generated from v1's `@tags` (label, min, max, unit, prec, agroup).
+      properties:
+        key: { type: string, example: taxrates }
+        label: { type: string, example: Rates }
+        type: { type: string, enum: [number, integer, boolean, enum, number_array] }
+        group: { type: [string, "null"], example: Scottish Income Tax, description: "v1's `agroup`: fields shown together, such as rates and their bands." }
+        unit: { type: [string, "null"], example: "%" }
+        min: { type: [number, "null"] }
+        max: { type: [number, "null"] }
+        precision: { type: [integer, "null"] }
+        options:
+          type: [array, "null"]
+          items: { type: object, properties: { value: { type: string }, label: { type: string } } }
+          description: For `enum` fields.
+        maps_to:
+          type: array
+          items: { type: string }
+          description: The catalog parameters this field sets, for transparency.
+          example: ["it.non_savings_rates"]
+        default: {}
+        value: { description: "The value under `policy_id`, if given; otherwise the default." }
+
+    PageDetailResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result:
+          type: object
+          required: [name, title, fields]
+          properties:
+            name: { type: string }
+            title: { type: string }
+            help_html: { type: [string, "null"] }
+            rules:
+              type: array
+              description: Rules across fields, e.g. "taxbands has one fewer entry than taxrates and increases".
+              items: { type: object, properties: { kind: { type: string }, fields: { type: array, items: { type: string } }, message: { type: string } } }
+            fields: { type: array, items: { $ref: "#/components/schemas/PageField" } }
+
+    PageValues:
+      type: object
+      description: The page's fields by key. Unknown keys are refused; missing keys keep their defaults.
+      additionalProperties: true
+      example: { taxrates: [19, 20, 21, 42, 45, 48], uc_taper: 50, scp_age: 16 }
+
+    OutputItem:
+      type: object
+      required: [item, formats, description]
+      properties:
+        item: { type: string, example: dec_gl }
+        formats: { type: array, items: { type: string, enum: [json, csv, html, svg, typ] } }
+        description: { type: string }
+        needs:
+          type: array
+          items: { type: string, enum: [results, metrs, sfc, systems] }
+          description: "What the run must have computed, as MicroVisualisations' `ItemSpec.needs`."
+    OutputCatalogResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result: { type: array, items: { $ref: "#/components/schemas/OutputItem" } }
+
+    RunProgressResponse:
+      type: object
+      required: [status, result]
+      properties:
+        status: { const: ok }
+        message: { type: "null" }
+        result:
+          type: object
+          required: [run_status, threads]
+          properties:
+            run_status: { $ref: "#/components/schemas/RunStatus" }
+            phase: { type: string, example: "running sims" }
+            threads:
+              type: array
+              items:
+                type: object
+                properties:
+                  thread_no: { type: integer }
+                  phase: { type: string }
+                  completed: { type: integer }
+                  todo: { type: integer }
+                  updated_at: { type: string, format: date-time }
