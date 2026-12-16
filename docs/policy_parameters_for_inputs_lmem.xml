@@ -1,0 +1,516 @@
+
+<ParameterSystem name="PolicyVariables" instanceName="policyVariables">
+	
+	<ParameterSystem name="Fiscal" instanceName="fiscal">
+		<Description type="journalese" lang="en">Fiscal Policy</Description>
+		<Description type="label" lang="en">Fiscal</Description>
+		<Description type="description" lang="en">Fiscal Rules and Government Expenditure</Description>
+		
+		<ParameterSystem name="FiscalPolicyOptions" instanceName="fiscalPolicyOptions" enabled="false">
+			<Description type="journalese" lang="en">Fiscal Policy Rules</Description>
+			<Description type="label" lang="en">Fiscal Policy Rules</Description>
+			<Description type="description" lang="en">
+                        Here you can choose from options for fiscal policy rules and specify the relevant parameters. The values shown next to the parameters reflect the default values used in the model. 
+                        </Description>
+			<Parameter instanceName="fiscalPolicyType" type="integer">
+				<Description type="journalese" lang="en">Type of Fiscal Policy</Description>
+				<Description type="label" lang="en">Type of Fiscal Policy</Description>
+				<Description type="description" lang="en">Maximum Target inflation Rate (the upper bound)</Description>
+				<EditInfo display="hidden" sumsTo100="false" max="3" levelChangePossible="false" min="1" isExogenous="true" outputFileStartPos="235" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<ParameterSystem name="DebtGDPTargeting" instanceName="debtGDPTargeting">
+				<Description type="journalese" lang="en">Debt-GDP Ratio Targeting</Description>
+				<Description type="label" lang="en">Debt-GDP Ratio Targeting</Description>
+				<Description type="description" lang="en">Debt-GDP Ratio Targeting</Description>
+				<Parameter instanceName="targetDebtGDPRatio" type="real">
+					<Description type="journalese" lang="en">Target Debt-GDP Ratio</Description>
+					<Description type="label" lang="en">Target Debt-GDP Ratio</Description>
+					<Description type="description" lang="en">Target Debt-GDP Ratio</Description>
+					<EditInfo sumsTo100="false" max="100" levelChangePossible="false" min="0" isExogenous="true" outputFileStartPos="232" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+				<Parameter instanceName="debtRatioStabilisationParameter" type="real">
+					<Description type="journalese" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<Description type="label" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<Description type="description" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<EditInfo sumsTo100="false" max="100" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="233" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+			</ParameterSystem>
+			<ParameterSystem name="StabilisationofEconomicActivity" instanceName="stabilisationofEconomicActivity">
+				<Description type="journalese" lang="en">Stabilisation of Economic Activity</Description>
+				<Description type="label" lang="en">Nominal GDP Targeting</Description>
+				<Description type="description" lang="en">Nominal GDP Targeting</Description>
+				<Parameter instanceName="automaticStablisationParameter" type="real">
+					<Description type="journalese" lang="en">Automatic stablisation parameter</Description>
+					<Description type="label" lang="en">Automatic stablisation parameter</Description>
+					<Description type="description" lang="en">Automatic stablisation parameter</Description>
+					<EditInfo sumsTo100="false" max="100" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="234" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+			</ParameterSystem>
+			<ParameterSystem name="StabilisationandDebtGDPRatioTargetting" instanceName="stabilisationandDebtGDPRatioTargetting">
+				<Description type="journalese" lang="en">Stabilisation and Debt-GDP Ratio Targetting</Description>
+				<Description type="label" lang="en">Stabilisation and Debt-GDP Ratio Targetting</Description>
+				<Description type="description" lang="en">Stabilisation and Debt-GDP Ratio Targetting</Description>
+				<Parameter instanceName="automaticStablisationParameter" type="real">
+					<Description type="journalese" lang="en">Automatic stablisation parameter</Description>
+					<Description type="label" lang="en">Automatic stablisation parameter</Description>
+					<Description type="description" lang="en">Automatic stablisation parameter</Description>
+					<EditInfo sumsTo100="false" max="100" levelChangePossible="false" min="0" isExogenous="true" outputFileStartPos="234" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+				<Parameter instanceName="targetDebtGDPRatio" type="real">
+					<Description type="journalese" lang="en">Target Debt-GDP Ratio</Description>
+					<Description type="label" lang="en">Target Debt-GDP Ratio</Description>
+					<Description type="description" lang="en">Target Debt-GDP Ratio</Description>
+					<EditInfo sumsTo100="false" max="500" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="232" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+				<Parameter instanceName="debtRatioStabilisationParameter" type="real">
+					<Description type="journalese" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<Description type="label" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<Description type="description" lang="en">Debt Ratio Stabilisation Parameter</Description>
+					<EditInfo sumsTo100="false" max="500" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="233" numVariables="1" percentChangePossible="false"/>
+				</Parameter>
+			</ParameterSystem>
+		</ParameterSystem>
+		<ParameterSystem name="GovernmentFinalConsumptionExpenditure" instanceName="governmentFinalConsumptionExpenditure">
+			<Description type="journalese" lang="en">Government Final Consumption Expenditure</Description>
+			<Description type="label" lang="en">Government Final Consumption Expenditure</Description>
+			<Description type="description" lang="en">
+         On this page, you can choose to shock variables related to Government Final Consumption Expenditure.  The value in front of each variable reflects the latest available data for that variable.
+         </Description>
+         	
+			<Parameter instanceName="governmentFinalConsumptionExpenditure" type="real">
+				<Description type="journalese" lang="en">Government Final Consumption Expenditure  (mn Rand)</Description>
+				<Description type="label" lang="en">Government Final Consumption Expenditure</Description>
+				<Description type="description" lang="en">Government Final Consumption Expenditure  (mn Rand)</Description>
+                                        <!-- check start pos!! -->
+				<EditInfo sumsTo100="false" macroVariableClass="3" levelChangePossible="true" realOutputFileStartPos="233" isExogenous="true" outputFileStartPos="233" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+		
+		</ParameterSystem>
+		
+		<ParameterSystem name="GeneralGovernmentInvestment" instanceName="generalGovernmentInvestment">
+			<Description type="journalese" lang="en">General Government investment</Description>
+			<Description type="label" lang="en">General Government investment</Description>
+			<Description type="description" lang="en">General Government investment</Description>
+			<Parameter instanceName="investmentInEconomicInfrastructure" type="real">
+				<Description type="journalese" lang="en">Investment in Economic Infrastructure</Description>
+				<Description type="label" lang="en">Investment in Economic Infrastructure</Description>
+				<Description type="description" lang="en">Investment in Economic Infrastructure</Description>
+				<EditInfo sumsTo100="false" levelChangePossible="true" isExogenous="true" outputFileStartPos="36" macroVariableClass="3" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="investmentInSocialInfrastructure" type="real">
+				<Description type="journalese" lang="en">Investment in Social Infrastructure</Description>
+				<Description type="label" lang="en">Investment in Social Infrastructure</Description>
+				<Description type="description" lang="en">Investment in Social Infrastructure</Description>
+				<EditInfo sumsTo100="false" levelChangePossible="true" isExogenous="true" macroVariableClass="3" outputFileStartPos="37" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="investmentInEconomicServices" type="real">
+				<Description type="journalese" lang="en">Investment in Economic Services</Description>
+				<Description type="label" lang="en">Investment in Economic Services</Description>
+				<Description type="description" lang="en">Investment in Economic Services</Description>
+				<EditInfo sumsTo100="false" levelChangePossible="true" isExogenous="true" macroVariableClass="3" outputFileStartPos="38" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+		</ParameterSystem>
+		<ParameterSystem name="PublicCorporationsInvestmentPCI" instanceName="publicCorporationsInvestmentPCI">
+			<Description type="journalese" lang="en">Public Corporations Investment (PCI)</Description>
+			<Description type="label" lang="en">Public Corporations Investment (PCI)</Description>
+			<Description type="description" lang="en">Public Corporations Investment (PCI)</Description>
+			<Parameter instanceName="investmentByPublicCorporations" type="real">
+				<Description type="journalese" lang="en">Investment by Public Corporations</Description>
+				<Description type="label" lang="en">Investment by Public Corporations</Description>
+				<Description type="description" lang="en">Investment by Public Corporations</Description>
+				<EditInfo sumsTo100="false" levelChangePossible="true" macroVariableClass="3" isExogenous="true" outputFileStartPos="39" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="distributionOfInvestmentByPublicCorporations" enumTypeRef="PublicCorportationsInvestment">
+				<Description type="journalese" lang="en">Distribution of Investment by Public Corporations</Description>
+				<Description type="label" lang="en">Distribution of Investment by Public Corporations</Description>
+				<Description type="description" lang="en">Distribution of Investment by Public Corporations</Description>
+				<EditInfo enabled="false" sumsTo100="true" macroVariableClass="4" exceptions="213 214 215" levelChangePossible="false" isExogenous="true" outputFileStartPos="210" numVariables="4" percentChangePossible="false"/>
+			
+			</Parameter>
+		</ParameterSystem>
+		<ParameterSystem name="TaxesSubsidiesAndTransfers" instanceName="taxesSubsidiesAndTransfers">
+			<Description type="journalese" lang="en">Taxes, Subsidies, and Transfers</Description>
+			<Description type="label" lang="en">Taxes, Subsidies, and Transfers</Description>
+			<Description type="description" lang="en">Taxes, Subsidies, and Transfers</Description>
+			
+			<ParameterSystem name="Taxes" instanceName="taxes">
+				<Description type="journalese" lang="en">Taxes</Description>
+				<Description type="label" lang="en">Taxes</Description>
+				<Description type="description" lang="en">Taxes</Description>
+				<Parameter instanceName="taxesOnIncomeAndWealthIncorporatedBusinessEnterprises" type="real">
+					<Description type="journalese" lang="en">Taxes on income and wealth (Incorporated Business Enterprises)</Description>
+					<Description type="label" lang="en">Taxes on income and wealth (Incorporated Business Enterprises)</Description>
+					<Description type="description" lang="en">Taxes on income and wealth (Incorporated Business Enterprises)</Description>
+					<EditInfo treatAsPercentage="true" prec="3" sumsTo100="false" min="0" levelChangePossible="true" realOutputFileStartPos="139" isExogenous="true" outputFileStartPos="11" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="taxesOnIncomeAndWealthHouseholds" type="real">
+					<Description type="journalese" lang="en">Taxes on income and wealth (Households)</Description>
+					<Description type="label" lang="en">Taxes on income and wealth (Households)</Description>
+					<Description type="description" lang="en">Taxes on income and wealth (Households)</Description>
+					<EditInfo treatAsPercentage="true" prec="3" sumsTo100="false" min="0" levelChangePossible="true" realOutputFileStartPos="151" isExogenous="true" outputFileStartPos="25" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="taxesOnProducts" type="real">
+					<Description type="journalese" lang="en">Taxes on Products (rate, %)</Description>
+					<Description type="label" lang="en">Taxes on Products (rate, %)</Description>
+					<Description type="description" lang="en">Taxes on Products (rate, %)</Description>
+					<EditInfo treatAsPercentage="true" prec="3" sumsTo100="false" min="0" levelChangePossible="true" realOutputFileStartPos="163" isExogenous="true" outputFileStartPos="15" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="taxesOnProduction" type="real">
+					<Description type="journalese" lang="en">Taxes on Production (rate, %)</Description>
+					<Description type="label" lang="en">Taxes on Production (rate, %)</Description>
+					<Description type="description" lang="en">Taxes on Production (rate, %)</Description>
+					<EditInfo treatAsPercentage="true" prec="3" sumsTo100="false" min="0" levelChangePossible="true" realOutputFileStartPos="164" isExogenous="true" outputFileStartPos="16" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+			</ParameterSystem>
+			
+			<ParameterSystem name="Subsidies" instanceName="subsidies">
+				<Description type="journalese" lang="en">Subsidies</Description>
+				<Description type="label" lang="en">Subsidies</Description>
+				<Description type="description" lang="en">Subsidies</Description>
+				<Parameter instanceName="subsidiesOnProducts" type="real">
+					<Description type="journalese" lang="en">Subsidies on Products (rate, %)</Description>
+					<Description type="label" lang="en">Subsidies on Products (rate, %)</Description>
+					<Description type="description" lang="en">Subsidies on Products (rate, %)</Description>
+					<EditInfo treatAsPercentage="true" prec="5" sumsTo100="false" min="0" levelChangePossible="true" isExogenous="true" outputFileStartPos="18" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="subsidiesOnProduction" type="real">
+					<Description type="journalese" lang="en">Subsidies on Production (rate, %)</Description>
+					<Description type="label" lang="en">Subsidies on Production (rate, %)</Description>
+					<Description type="description" lang="en">Subsidies on Production (rate, %)</Description>
+					<EditInfo treatAsPercentage="true" prec="5" sumsTo100="false" min="0" levelChangePossible="true" isExogenous="true" outputFileStartPos="19" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+			</ParameterSystem>
+		</ParameterSystem>  <!-- taxes and subsidies -->
+	</ParameterSystem> <!-- fiscal -->
+       
+
+
+	
+	<ParameterSystem name="Financial" instanceName="financial">
+		<Description type="journalese" lang="en">Financial</Description>
+		<Description type="label" lang="en">Financial</Description>
+		<Description type="description" lang="en">Financial</Description>
+				
+	<ParameterSystem name="KeyFinancialMarketIndicators" instanceName="KeyFinancialMarketIndicators">
+		<Description type="journalese" lang="en">Key Financial Market Indicators</Description>
+		<Description type="label" lang="en">Key Financial Market Indicators</Description>
+		<Description type="description" lang="en">Key Financial Market Indicators</Description>
+			
+		<Parameter instanceName="realEffectiveExchangeRateDepreciationAppreciation" type="real">
+			<Description type="journalese" lang="en">Nominal Effective Exchange Rate (Depreciation/Appreciation)</Description>
+			<Description type="label" lang="en">Nominal Effective Exchange Rate</Description>
+			<Description type="description" lang="en">Nominal Effective Exchange Rate (Depreciation/Appreciation)</Description>
+			<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="204" numVariables="1" percentChangePossible="true"/>
+		</Parameter>
+		<Parameter instanceName="moneySupply" type="real">
+			<Description type="journalese" lang="en">Money Supply</Description>
+			<Description type="label" lang="en">Money Supply</Description>
+			<Description type="description" lang="en">Money Supply</Description>
+			<EditInfo sumsTo100="false" treatAsPercentage="false" macroVariableClass="3" levelChangePossible="true" isExogenous="false" outputFileStartPos="3054" numVariables="1" percentChangePossible="true"/>
+		</Parameter>
+		<Parameter instanceName="interestRateSeeMPRules" type="real">
+			<Description type="journalese" lang="en">Interest Rate (see also Monetary Policy Rules)</Description>
+			<Description type="label" lang="en">Interest Rate (see also MP Rules)</Description>
+			<Description type="description" lang="en">Interest Rate (see also Monetary Policy Rules)</Description>
+			<EditInfo treatAsPercentage="true" sumsTo100="false" macroVariableClass="1" prec="3" levelChangePossible="true" isExogenous="false" outputFileStartPos="3063" numVariables="1" percentChangePossible="false"/>
+		</Parameter>
+		<Parameter instanceName="creditExtensionToPrivateSector" type="real">
+			<Description type="journalese" lang="en">Credit Extension to Private Sector</Description>
+			<Description type="label" lang="en">Credit Extension to Private Sector</Description>
+			<Description type="description" lang="en">Credit Extension to Private Sector</Description>
+			<EditInfo sumsTo100="false" levelChangePossible="true" isExogenous="false" outputFileStartPos="3053" numVariables="1" percentChangePossible="true"/>
+		</Parameter>
+	</ParameterSystem>
+		</ParameterSystem>
+		
+
+
+	<ParameterSystem name="PolicyOptions" instanceName="policyOptions">
+		<Description type="journalese" lang="en">Policy Rules</Description>
+		<Description type="label" lang="en">Policy Rules</Description>
+		<Description type="description" lang="en">
+		Here you can set SA policy options
+		</Description>
+	<ParameterSystem name="MonetaryPolicyOptions" instanceName="monetaryPolicyOptions">
+		<Description type="journalese" lang="en">Monetary Policy Rules</Description>
+		<Description type="label" lang="en">Monetary Policy Rules</Description>
+		<Description type="description" lang="en">
+                Here you can choose from options for monetary policy rules and specify the relevant parameters. The values shown next to the parameters reflect the default values used in the model. 
+                </Description>
+		<Parameter instanceName="monetaryPolicyType" type="integer">
+			<Description type="journalese" lang="en">Type of Monetary Policy</Description>
+			<Description type="label" lang="en">Type of Monetary Policy</Description>
+			<Description type="description" lang="en">Maximum Target inflation Rate (the upper bound)</Description>
+			<EditInfo display="hidden" sumsTo100="false" max="3" levelChangePossible="false" min="1" isExogenous="true" outputFileStartPos="220" numVariables="1" percentChangePossible="false"/>
+		</Parameter>
+			
+		<ParameterSystem name="PureInflationTargeting" instanceName="pureInflationTargeting">
+			<Description type="journalese" lang="en">Pure Inflation Targeting</Description>
+			<Description type="label" lang="en">Pure Inflation Targeting</Description>
+			<Description type="description" lang="en">Pure Inflation Targeting</Description>
+			<Parameter instanceName="maximumTargetInflationRateTheUpperBound" type="real">
+				<Description type="journalese" lang="en">Maximum Target inflation Rate (the upper bound)</Description>
+				<Description type="label" lang="en">Maximum Target inflation Rate (the upper bound)</Description>
+				<Description type="description" lang="en">Maximum Target inflation Rate (the upper bound)</Description>
+				<EditInfo sumsTo100="false" max="20" levelChangePossible="false" min="0" isExogenous="true" outputFileStartPos="198" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="speedOfAdjustmentToTargetInflation" type="real">
+				<Description type="journalese" lang="en">Speed of adjustment to target inflation</Description>
+				<Description type="label" lang="en">Speed of adjustment to target inflation</Description>
+				<Description type="description" lang="en">Speed of adjustment to target inflation</Description>
+				<EditInfo sumsTo100="false" max="1" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="199" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+		</ParameterSystem>
+		<ParameterSystem name="NominalGDPTargeting" instanceName="nominalGDPTargeting">
+			<Description type="journalese" lang="en">Nominal GDP Targeting</Description>
+			<Description type="label" lang="en">Nominal GDP Targeting</Description>
+			<Description type="description" lang="en">Nominal GDP Targeting</Description>
+			<Parameter instanceName="maximumTargetInflationRate" type="real">
+				<Description type="journalese" lang="en">Maximum Target inflation Rate</Description>
+				<Description type="label" lang="en">Maximum Target inflation Rate</Description>
+				<Description type="description" lang="en">Maximum Target inflation Rate</Description>
+				<EditInfo sumsTo100="false" max="20" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="198" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="speedOfAdjustmentToTargetInflation" type="real">
+				<Description type="journalese" lang="en">Speed of adjustment to target inflation</Description>
+				<Description type="label" lang="en">Speed of adjustment to target inflation</Description>
+				<Description type="description" lang="en">Speed of adjustment to target inflation</Description>
+				<EditInfo sumsTo100="false" max="1" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="199" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="targetRateOfRealGDPGrowthRate" type="real">
+				<Description type="journalese" lang="en">Target rate of real GDP growth rate</Description>
+				<Description type="label" lang="en">Target rate of real GDP growth rate</Description>
+				<Description type="description" lang="en">Target rate of real GDP growth rate</Description>
+				<EditInfo sumsTo100="false" max="10" levelChangePossible="false" min="2" isExogenous="true" outputFileStartPos="221" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="speedOfAdjustmentToTargetGDPGrowthRate" type="real">
+				<Description type="journalese" lang="en">Speed of adjustment to target GDP growth rate</Description>
+				<Description type="label" lang="en">Speed of adjustment to target GDP growth rate</Description>
+				<Description type="description" lang="en">Speed of adjustment to target GDP growth rate</Description>
+				<EditInfo sumsTo100="false" max="1" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="222" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+		</ParameterSystem>
+	</ParameterSystem>
+			
+	<ParameterSystem name="TaylorTypeMonetaryPolicyRule" instanceName="taylorTypeMonetaryPolicyRule">
+		<Description type="journalese" lang="en">Taylor-Type Monetary Policy Rule</Description>
+		<Description type="label" lang="en">Taylor-Type Monetary Policy Rule</Description>
+		<Description type="description" lang="en">Taylor-Type Monetary Policy Rule</Description>
+		<Parameter instanceName="maximumTargetInflationRate" type="real">
+			<Description type="journalese" lang="en">Maximum Target inflation Rate</Description>
+			<Description type="label" lang="en">Maximum Target inflation Rate</Description>
+			<Description type="description" lang="en">Maximum Target inflation Rate</Description>
+			<EditInfo sumsTo100="false" max="20" levelChangePossible="false" min="0" isExogenous="true" outputFileStartPos="198" numVariables="1" percentChangePossible="false"/>
+		</Parameter>
+		<Parameter instanceName="speedOfAdjustmentToTargetInflation" type="real">
+			<Description type="journalese" lang="en">Speed of adjustment to target inflation</Description>
+			<Description type="label" lang="en">Speed of adjustment to target inflation</Description>
+			<Description type="description" lang="en">Speed of adjustment to target inflation</Description>
+			<EditInfo sumsTo100="false" max="1" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="199" numVariables="1" percentChangePossible="false"/>
+		</Parameter>
+		<Parameter instanceName="speedOfAdjustmentToPotentialGDP" type="real">
+			<Description type="journalese" lang="en">Speed of adjustment to Potential GDP</Description>
+			<Description type="label" lang="en">Speed of adjustment to Potential GDP</Description>
+			<Description type="description" lang="en">Speed of adjustment to Potential GDP</Description>
+			<EditInfo sumsTo100="false" max="1" levelChangePossible="true" min="0" isExogenous="true" outputFileStartPos="223" numVariables="1" percentChangePossible="false"/>
+		</Parameter>
+	</ParameterSystem> <!-- monetaary -->
+	</ParameterSystem>
+	<ParameterSystem name="ForeignSector" instanceName="foreignSector">
+		<Description type="journalese" lang="en">Foreign Sector</Description>
+		<Description type="label" lang="en">Foreign Sector</Description>
+		<Description type="description" lang="en">
+                Here you can choose to shock different variables related to the Foreign Sector of the economy. The value in front of each variable reflects the latest available data for that variable. 
+                </Description>
+		
+		<ParameterSystem name="ImportPrices" instanceName="importPrices">
+			<Description type="journalese" lang="en">Disaggregated Import Price Indices</Description>
+			<Description type="label" lang="en">Disaggregate Import Price Indices</Description>
+			<Description type="description" lang="en">Disaggregate Import Price Indices</Description>
+			<ParameterSystem name="AggregateImportPrices" instanceName="aggregateImportPrices">
+				<Description type="journalese" lang="en">Aggregate Import Price Indices</Description>
+				<Description type="label" lang="en">Aggregate Import Price Indices</Description>
+				<Description type="description" lang="en">Aggregate Import Price Indices</Description>
+				<Parameter instanceName="importPriceIndexForTotalOfAllSectors" type="real">
+					<Description type="journalese" lang="en">Import Price Index for Total Economy</Description>
+					<Description type="label" lang="en">Total Economy Import Price Index</Description>
+					<Description type="description" lang="en">Import Price Index for Total Economy</Description>
+					<EditInfo sumsTo100="false" prec="3" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="true" outputFileStartPos="334" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="primarySector" type="real">
+					<Description type="journalese" lang="en">Primary Sector Import Price Index</Description>
+					<Description type="label" lang="en">Primary Sector</Description>
+					<Description type="description" lang="en">Primary Sector Import Price Index</Description>
+					<EditInfo sumsTo100="false" prec="3" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="true" outputFileStartPos="331" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="manufacturingSector" type="real">
+					<Description type="journalese" lang="en">Import Price Index for Manufacturing Sector</Description>
+					<Description type="label" lang="en">Manufacturing Sector</Description>
+					<Description type="description" lang="en">Import Price Index for Manufacturing Sector</Description>
+					<EditInfo sumsTo100="false" prec="3" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="true" outputFileStartPos="332" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="serviceSector" type="real">
+					<Description type="journalese" lang="en">Import Price Index for Service Sector</Description>
+					<Description type="label" lang="en">Service Sector</Description>
+					<Description type="description" lang="en">Import Price Index for Service Sector</Description>
+					<EditInfo sumsTo100="false" prec="3" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="true" outputFileStartPos="333" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+			</ParameterSystem>
+			<Parameter instanceName="importPricesForIndustrialSectors" type="real" enumTypeRef="Industries">
+				<Description type="journalese" lang="en">Import Prices for Industrial Sectors</Description>
+				<Description type="label" lang="en">Import Prices for Industrial Sectors</Description>
+				<Description type="description" lang="en">Import Prices for Industrial Sectors</Description>
+				<EditInfo sumsTo100="false" prec="3" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="true" outputFileStartPos="288" exceptions="289" numVariables="39" percentChangePossible="true"/>
+			</Parameter>
+		</ParameterSystem>
+		
+		<ParameterSystem name="KeyForeignSectorIndicators" instanceName="KeyForeignSectorIndicators">
+			<Description type="journalese" lang="en">Key Foreign Sector Indicators</Description>
+			<Description type="label" lang="en">Key Foreign Sector Indicators</Description>
+			<Description type="description" lang="en">Key Foreign Sector Indicators</Description>
+			<Parameter instanceName="exportTax" type="real">
+				<Description type="journalese" lang="en">Export Tax</Description>
+				<Description type="label" lang="en">Export Tax</Description>
+				<Description type="description" lang="en">Export Tax</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="true" isExogenous="true" outputFileStartPos="1" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="exportSubsidy" type="real">
+				<Description type="journalese" lang="en">Export Subsidy</Description>
+				<Description type="label" lang="en">Export Subsidy</Description>
+				<Description type="description" lang="en">Export Subsidy</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="true" isExogenous="true" outputFileStartPos="2" numVariables="1" percentChangePossible="false"/>
+			</Parameter>
+			<Parameter instanceName="directForeignInvestment" type="real">
+				<Description type="journalese" lang="en">Direct Foreign Investment</Description>
+				<Description type="label" lang="en">Direct Foreign Investment</Description>
+				<Description type="description" lang="en">Direct Foreign Investment</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="true" isExogenous="true" outputFileStartPos="3" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="oECDRealGrowthRate" type="real">
+				<Description type="journalese" lang="en">OECD Real Growth Rate</Description>
+				<Description type="label" lang="en">OECD Real Growth Rate</Description>
+				<Description type="description" lang="en">OECD Real Growth Rate</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="4" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="subSaharanRealGrowthRate" type="real">
+				<Description type="journalese" lang="en">Sub-Saharan Real Growth Rate</Description>
+				<Description type="label" lang="en">Sub-Saharan Real Growth Rate</Description>
+				<Description type="description" lang="en">Sub-Saharan Real Growth Rate</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="5" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="uSInterestRate" type="real">
+				<Description type="journalese" lang="en">US Interest Rate</Description>
+				<Description type="label" lang="en">US Interest Rate</Description>
+				<Description type="description" lang="en">US Interest Rate</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="40" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			
+			<Parameter instanceName="uSInflationRate" type="real">
+				<Description type="journalese" lang="en">US Inflation Rate</Description>
+				<Description type="label" lang="en">US Inflation Rate</Description>
+				<Description type="description" lang="en">US Inflation Rate</Description>
+				<EditInfo prec="3" display="hidden" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="41" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+                        
+                        <!-- new params -->
+			
+			<Parameter instanceName="importDemandGrowthFromAfricaAndMiddleEast" type="real">
+				<Description type="journalese" lang="en">Import Demand Growth from Africa and Middle East (excluding South Africa)</Description>
+				<Description type="label" lang="en">Import Demand Growth from Africa and Middle East (excluding South Africa)</Description>
+				<Description type="description" lang="en">Import Demand Growth from Africa and Middle East (excluding South Africa)</Description>
+				<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="237" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="importDemandGrowthFromAmerica" type="real">
+				<Description type="journalese" lang="en">Import Demand Growth from America</Description>
+				<Description type="label" lang="en">Import Demand Growth from America</Description>
+				<Description type="description" lang="en">Import Demand Growth from America</Description>
+				<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="238" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="importDemandGrowthFromAsia" type="real">
+				<Description type="journalese" lang="en">Import Demand Growth from Asia</Description>
+				<Description type="label" lang="en">Import Demand Growth from Asia</Description>
+				<Description type="description" lang="en">Import Demand Growth from Asia</Description>
+				<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="239" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			
+			<Parameter instanceName="importDemandGrowthFromEurope" type="real">
+				<Description type="journalese" lang="en">Import Demand Growth from Europe</Description>
+				<Description type="label" lang="en">Import Demand Growth from Europe</Description>
+				<Description type="description" lang="en">Import Demand Growth from Europe</Description>
+				<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="236" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="importDemandGrowthFromWorld" type="real">
+				<Description type="journalese" lang="en">Import Demand Growth from World</Description>
+				<Description type="label" lang="en">Import Demand Growth from World</Description>
+				<Description type="description" lang="en">Import Demand Growth from World</Description>
+				<EditInfo prec="3" sumsTo100="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="240" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			
+			<Parameter instanceName="oilPrice" type="real">
+				<Description type="journalese" lang="en">Oil price</Description>
+				<Description type="label" lang="en">Oil price</Description>
+				<Description type="description" lang="en">Oil price</Description>
+				<EditInfo sumsTo100="false" levelChangePossible="true" isExogenous="true" outputFileStartPos="6" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="goldPrice" type="real">
+				<Description type="journalese" lang="en">Gold Price</Description>
+				<Description type="label" lang="en">Gold Price</Description>
+				<Description type="description" lang="en">Gold Price</Description>
+				<EditInfo sumsTo100="false" min="0" levelChangePossible="false" isExogenous="true" outputFileStartPos="235" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+			<Parameter instanceName="netForeignDirectInvestmentRelativeToGDP" type="real">
+				<Description type="journalese" lang="en">Net Foreign Direct Investment Relative to GDP (%)</Description>
+				<Description type="label" lang="en">Net Foreign Direct Investment Relative to GDP (%)</Description>
+				<Description type="description" lang="en">Net Foreign Direct Investment Relative to GDP (%)</Description>
+				<EditInfo sumsTo100="false" treatAsPercentage="false" levelChangePossible="false" isExogenous="true" outputFileStartPos="232" numVariables="1" percentChangePossible="true"/>
+			</Parameter>
+		</ParameterSystem>
+		
+		<ParameterSystem name="TermsOfTrade" instanceName="termsOfTrade">
+			<Description type="journalese" lang="en">Industry Level Terms of Trade</Description>
+			<Description type="label" lang="en">Industry Level Terms of Trade</Description>
+			<Description type="description" lang="en">Industry Level Terms of Trade</Description>
+			
+			<ParameterSystem name="AggregatesTermsOfTrade" instanceName="aggregatesTermsOfTrade">
+				<Description type="journalese" lang="en">Aggregate Terms of Trade</Description>
+				<Description type="label" lang="en">Aggregate Terms of Trade</Description>
+				<Description type="description" lang="en">Aggregate Terms of Trade</Description>
+				<Parameter instanceName="overallTermsOfTrade" type="real">
+					<Description type="journalese" lang="en">Overall Terms of Trade</Description>
+					<Description type="label" lang="en">Overall Terms of Trade</Description>
+					<Description type="description" lang="en">Overall Terms of Trade</Description>
+					<EditInfo sumsTo100="false" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="false" outputFileStartPos="1917" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="tOTForThePrimarySector" type="real">
+					<Description type="journalese" lang="en">Terms of Trade for the Primary Sector</Description>
+					<Description type="label" lang="en">Primary Sector</Description>
+					<Description type="description" lang="en">Terms of Trade for the Primary Sector</Description>
+					<EditInfo sumsTo100="false" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="false" outputFileStartPos="1914" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="tOTForTheManufacturingSector" type="real">
+					<Description type="journalese" lang="en">Terms of Trade for the Manufacturing Sector</Description>
+					<Description type="label" lang="en">Manufacturing Sector</Description>
+					<Description type="description" lang="en">Terms of Trade for the Manufacturing Sector</Description>
+					<EditInfo sumsTo100="false" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="false" outputFileStartPos="1915" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+				<Parameter instanceName="tOTForTheServiceSector" type="real">
+					<Description type="journalese" lang="en">Terms of Trade for the Service Sector</Description>
+					<Description type="label" lang="en">Service Sector</Description>
+					<Description type="description" lang="en">Terms of Trade for the Service Sector</Description>
+					<EditInfo sumsTo100="false" treatAsPercentage="true" macroVariableClass="2" levelChangePossible="false" isExogenous="false" outputFileStartPos="1916" numVariables="1" percentChangePossible="true"/>
+				</Parameter>
+			</ParameterSystem>
+			
+			<Parameter instanceName="industrialSectorPrices" type="real" enumTypeRef="Industries">
+				<Description type="journalese" lang="en">Terms of Trade for Industrial Sectors</Description>
+				<Description type="label" lang="en">Industrial Sectors</Description>
+				<Description type="description" lang="en">Terms of Trade for Industrial Sectors</Description>
+				<EditInfo sumsTo100="false" treatAsPercentage="true" exceptions="1872" macroVariableClass="2" levelChangePossible="false" isExogenous="false" outputFileStartPos="1871" numVariables="39" percentChangePossible="true"/>
+			</Parameter>
+		
+		</ParameterSystem>                     
+                <!-- terms of trade -->
+	</ParameterSystem><!-- foreign sector -->
+
+
+</ParameterSystem>
