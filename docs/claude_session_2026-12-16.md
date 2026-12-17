@@ -1,4 +1,4 @@
-# Claude Code session: picking up after a restart, and a new plan for the API's structure, 16 December 2026
+# Claude Code session: picking up after a restart, and a new plan for the API's structure, 16–17 December 2026
 
 This is a record of a Claude Code session between Graham Stark and Claude (Opus 5.5). It follows on from `claude_session_2026-12-08_to_09.md` and from the v2 draft of 15 December (`v2-draft/`).
 
@@ -110,4 +110,75 @@ Committed as `00c5313` and pushed to `claude-dev`.
 
 > **User:** thank you. Could you commit that and write this transcript into docs/ please? I'll read this now.
 
-The sketch and this transcript were committed together.
+The sketch and the transcript so far were committed together as `257edbd`.
+
+### 4. Graham's notes, and a second sketch
+
+> **User:** I've added some comments to your excellent spec as docs/spec-repo-notes.md
+
+The notes (`spec-repo-notes.md`) said the sketch was too close to PolicyEngine's design, and that v1's design had good points worth keeping:
+
+* the API should give a client enough to build its own interface (labels, help, editing information), with an old XML parameter file, `policy_parameters_for_inputs_lmem.xml`, as an illustration;
+* parameter systems and run settings should be kept distinct;
+* parameters needn't be numeric;
+* not every model has a base system to compare against;
+* descriptions of parameters should be kept apart from their values;
+* v1's rich output information should be kept;
+* the flat parameter catalogue is a PolicyEngine hangover;
+* the standard output types are PolicyEngine's, and aren't needed.
+
+The notes also asked what "no envelope" and "immutable" meant, and whether descriptions belong in the API or in an accompanying document.
+
+**Claude** read the XML file, v1's routes and schema, `SimpleParams`' `@tags`, and the output list. It wrote `spec-repo-sketch-r2_2026-12-16.md`, built on v1's design:
+
+* **Answers to the questions:**
+  * **"No envelope":** the response body is the object itself, without PolicyEngine's `{status, message, result}` wrapper. The HTTP status code says whether it worked.
+  * **"Immutable":** a stored set never changes. An edit becomes a new set with a new id, so the v1 parameter hash becomes the id.
+  * **Descriptions** belong in the API, as data that can be static files.
+* **The structure:**
+  * editions, then subsystems with a role (`system` per scenario, `settings` per run);
+  * for each subsystem, a description, the named sets on offer, and the values of one set, each from a separate call;
+  * complete sets, with defaults optional;
+  * runs with one or more scenarios, so a comparison isn't compulsory.
+* **The description format** draws on `@tags` and the XML, field by field. Only `key` and `type` are required.
+* **The output catalogue** keeps everything v1 has, and adds `needs`, how many scenarios an output covers, and thumbnail variants.
+* **Removed from the core:** the flat catalogue, standard output types, and "dynamics", which are just run settings.
+* **The PolicyEngine adapter** was changed to fit.
+
+### 5. Disagreement welcome
+
+> **User:** In future, you don't have to say I'm right if you've good reason to think otherwise. I won't be upset.
+
+**Claude** saved this as a standing preference. It then said that the second sketch had given way on two points where it would still do things differently:
+
+* **Complete sets against changes:** complete sets are heavy for big systems, and hide what a reform changed. Claude suggested also accepting "set X with these keys replaced".
+* **Outputs:** dropping standard output types altogether weakens the ScotBen-against-PolicyEngine comparison. Claude suggested an optional `conforms_to` on output items, naming a definition published outside the core spec.
+
+> **User:** those are two good points: we shoul do those things. I still think we should be sending complete sets of parameter values from the front-end back to the API; otherwise the front end has to construct a diff, which seems error-prone, and we wouldn't be able to use the nice utilities that convert from json to structs or objects. In practice the actual pages we'll be sending to and fro won't be that big: it would be (say) the Income Tax parameters, not the entire system. If it helps, there's an entire model at ../ScottishTaxBenefitModel ; the parameters are defined in src/STBParameters and there is code to create muliple possible default systems in parameters/
+
+**Claude** agreed that complete page sets settle it.
+
+* **Size:** page-sized subsystems keep complete sets small.
+* **Seeing what changed:** the server can compare a page with the base system's version of it, so the client never needs to.
+
+After reading `STBParameters.jl`, `RunSettings.jl` and `params/`, it revised the second sketch, adding section 1a:
+
+* **Pages:** most pages can be `TaxBenefitSystem`'s own sub-structs (`it`, `ni`, `uc`, …), converted to and from JSON directly. `lmt` and `nmt_bens` need splitting. Curated pages like `SimpleParams` stay.
+* **Base sets:** a scenario names a base set, from the `params/` loaders, and its pages replace the matching parts of it. Pages that clash are refused with 422.
+* **Weekly amounts:** base sets are served without `weeklyise!`, with each amount's period in its description.
+* **Run settings:** `Settings` is the settings subsystem, with the internal fields hidden.
+* **New types:**
+  * sets of enum values, for the income definitions;
+  * maps keyed by an enum or a code, such as council tax band D by council;
+  * data loaded from files (the BRMA tables), which is left out or shown read-only.
+* **`conforms_to`** was added to the output catalogue.
+* **Decided:** clients always send complete page sets.
+* **New open decision:** which sub-structs become pages.
+
+> **User:** Yes, please. Many thanks
+
+Graham's notes and the revised second sketch were committed as `9af3c6d` and pushed.
+
+> **User:** write this transcript into docs/ please
+
+This file was extended to cover sections 4 and 5.
