@@ -176,3 +176,64 @@ time.
 4. **The ScotBen version.** The package builds against ScotBen's `master` from GitHub, per
    `Project.toml`. Should it build against the development copy in `~/julia/dev` instead,
    e.g. with `Pkg.develop` in a local environment?
+
+## 8. Progress, 18 December 2026
+
+Stages 1 to 4 are written, on the `microapi` branch. The files are as listed in section 2,
+plus `src/v2-db.jl` and `db/microapi-v2.sql` (four new tables, prefixed `v2_`; v1's tables are
+untouched).
+
+### What has been checked
+
+* **Ids:** the Julia ids match all 7 spec vectors.
+* **Descriptions:** generated for the real ScotBen structs (`TaxBenefitSystem`, `it`, `ni`,
+  `uc`, `lmt.premia`, `nmt_bens.child_benefit`, `SimpleParams`) and all valid against the
+  spec's `description.json`.
+* **Julia tests:** 95 v2 tests pass (`v2-ids-tests.jl`, `v2-descriptions-tests.jl`,
+  `v2-routes-tests.jl`). The route tests use a toy edition built from test structs, so they
+  need the database but not ScotBen.
+* **Conformance:** the 14 non-run tests pass against a local server for both editions. With
+  `--runs` and the released ScotBen, all 15 pass, including a real run (3 min 44 s). Its 30
+  outputs and the bundle are served correctly.
+* **A real run:** a base and a reform (basic rate 22%), composed through the API code and run
+  with the released ScotBen 0.1.7, produced all 30 output items.
+
+### Problems found on the way
+
+1. **The dev ScotBen can't run yet.** Its code reads `income_employee_pension_contributions`,
+   but the published FRS data artifact still has `income_pension_contributions_employee`. It
+   looks like part of the Incomes rename (commit `8f1224c1`) waiting on regenerated data. So
+   runs were tested on the released ScotBen; everything else works on both.
+2. **ScotBen 2027-28 for Scotland doesn't load:** `lha_rates_scotland_2026_27.csv` isn't in the
+   augdata artifact. The named bases are 2025-26 and 2026-27 for now.
+3. **Oxygen catches handler errors before middleware sees them,** so the planned error
+   middleware couldn't work. Each microapi route wraps its body in `microapi_guard() do … end`
+   instead.
+4. **LibPQ sends `nothing` as the string "nothing",** not SQL NULL. Pass `missing`.
+5. **Oxygen exports a `get`** that hides `Base.get`, so the v2 code writes `Base.get`, as v1
+   does.
+6. **`src/uses.jl`** now accepts either `Incomes` (ScotBen 0.2) or `STBIncomes` (0.1.7).
+
+### Gaps in the spec found while implementing
+
+* **Resubmitting a failed or cancelled run.** Ids are content-addressed, so the same request
+  gets the same id. The spec doesn't say what should happen. Here it puts the run back in the
+  queue (202). The spec should say so.
+
+### A gap on our side
+
+* **Weekly amounts have no period.** Periods are found by comparing values before and after
+  `weeklyise!`. Weekly amounts and rates both come out unchanged, so neither gets a `period`,
+  and a client can't tell £27.05 a week from a rate of 27.05. The spec already allows
+  `period: "week"`. ScotBen's structs don't say which fields are money, though. Edit tags on
+  the `TaxBenefitSystem` sub-structs (as `SimpleParams` has) would settle it.
+
+### Still to do
+
+* Decide how `Project.toml` should point at the dev ScotBen and the local
+  MicroVisualisations. `Pkg.develop` writes absolute paths into `[sources]`, so I've used a
+  scratch environment instead of changing the repo's.
+* The tests and the live runner share the `microapi` database. A runner that is running while
+  the tests run can pick up a test run, which then fails (its toy edition isn't registered in
+  the runner). This is harmless, but a separate test database would be cleaner.
+* Stage 5, the front end.
