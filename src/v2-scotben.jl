@@ -229,11 +229,10 @@ function scotben_compose( base, pages::Vector{Pair{String,MicroapiJSON}}, nodes 
         deepcopy( DEFAULT_PARAMS )
     else
         id, values = base
-        named = findfirst( b -> scotben_base_id( b[3] ) == id, scotben_bases() )
-        if isnothing( named )
-            apply_values!( deepcopy( DEFAULT_PARAMS ), values )
+        if haskey( SCOTBEN_BASE_SYSTEMS, id )
+            deepcopy( SCOTBEN_BASE_SYSTEMS[id] )
         else
-            deepcopy( scotben_bases()[named][3] )
+            apply_values!( deepcopy( DEFAULT_PARAMS ), values )
         end
     end
     for (path, values) in pages
@@ -246,9 +245,9 @@ function scotben_compose( base, pages::Vector{Pair{String,MicroapiJSON}}, nodes 
     return sys
 end
 
-# ids of the named bases, filled in when the editions are built
-const SCOTBEN_BASE_IDS = IdDict{TaxBenefitSystem,String}()
-scotben_base_id( sys ) = Base.get( SCOTBEN_BASE_IDS, sys, "" )
+# The named bases' Julia systems, by set id. A set's id includes its edition, so each
+# edition's bases have their own entries. Filled in when the editions are built.
+const SCOTBEN_BASE_SYSTEMS = Dict{String,TaxBenefitSystem}()
 
 # ------------------------------------------------------------------ running
 
@@ -379,7 +378,7 @@ function register_scotben_editions!( output_rows )
         for (name, text, sys) in bases
             b = make_named_set( SCOTBEN, edition, nodes[SCOTBEN_BASE], name, text, struct_values( sys ))
             push!( Base.get!( named, SCOTBEN_BASE, NamedSet[] ), b )
-            SCOTBEN_BASE_IDS[sys] = b.id
+            SCOTBEN_BASE_SYSTEMS[b.id] = sys
             for (path, node) in nodes
                 path == SCOTBEN_BASE && continue
                 values = node.origin == "curated" ?

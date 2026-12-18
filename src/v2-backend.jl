@@ -44,7 +44,8 @@ Everything the routes need to serve one edition.
 
 * `compose`: `(base, pages::Vector{Pair{String,MicroapiJSON}}) -> system`, building the
   model's own system object for one scenario. `base` is `nothing` or `(id, values)` of a set
-  of the base subsystem; `pages` are (path => values), in the order the client gave them.
+  of the base subsystem; `pages` are (path => values), in no particular
+  order: pages in one scenario can't overlap (`page_problems`), so order doesn't matter.
 * `run`: `(run_id::String, scenarios, progress::Function) -> Dict`. `scenarios` are
   NamedTuples `(system, label, key)`, `key` being a string identifying the scenario's
   content. `progress` takes the model's progress reports. The result maps
