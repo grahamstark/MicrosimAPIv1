@@ -242,8 +242,8 @@ outside.
 
 ## Current state
 
-* **Dev ScotBen (`claude-dev`, with `LocalPreferences.toml` pointing at the December data):**
-  the model run works, but MicroVisualisations `claude-dev` then fails. Its
-  `src/scotben/table-data.jl:195` still uses `pl_from_settings`, which ScotBen `a7acfae8`
-  replaced with `pl_pre_computed` and `pl_from_official`.
-* **Released ScotBen 0.1.7:** the full conformance suite passes, including a real run.
+On 18 December the full conformance suite passed, including a real run, on both:
+
+* the `claude-dev` branches of ScotBen and MicroVisualisations, with `LocalPreferences.toml`
+  pointing at the December data;
+* released ScotBen 0.1.7.
