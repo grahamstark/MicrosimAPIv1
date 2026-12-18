@@ -303,13 +303,14 @@ PolicyEngine becomes one model, `policyengine-uk`, with one edition per PolicyEn
 
 ## 8. Decisions still open
 
-1. **The name** of the spec project. "Microapi" was suggested. "Micro API" is already a common term for small web services, so the name will be hard to search for. Something more distinctive is under discussion.
+None: all the decisions listed below have been made.
 
 ### Decided
 
 * **17 December:**
   * Clients always send complete page sets, never diffs. Any comparison with the base is done on the server.
 * **18 December:**
+  * **Name:** `microapi`, for the spec project and its repo.
   * **Adapter language:** Python, as a separate server.
   * **Licence:** MIT throughout, for the spec text as well as the code.
   * **Version numbering:** 0.x until a second engine implements the spec.
