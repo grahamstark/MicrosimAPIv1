@@ -1,6 +1,6 @@
 # MicrosimAPI spec: second sketch, after Graham's notes
 
-Claude (Opus 5.5), 16 December 2026, revised 17 December. **A sketch for discussion.**
+Claude (Opus 5.5), 16 December 2026, revised 17 and 18 December. **A sketch for discussion.**
 
 This revises [`spec-repo-sketch_2026-12-16.md`](spec-repo-sketch_2026-12-16.md) after [`spec-repo-notes.md`](spec-repo-notes.md).
 
@@ -106,7 +106,7 @@ This is based on `ScottishTaxBenefitModel/src/STBParameters.jl`, `src/RunSetting
 * **Most subsystems come straight from the model's structure.**
   * `TaxBenefitSystem` is made of sub-structs: `it` (`IncomeTaxSys`), `ni`, `uc`, `lmt`, `scottish_child_payment`, `nmt_bens`, `ubi`, `loctax`, and so on.
   * Each can be a `system` subsystem, i.e. a page, as it stands, and StructTypes converts it to and from JSON directly.
-  * Some are too big or too mixed for one page (`lmt`, `nmt_bens`) and would be split along their own sub-structs.
+  * Some are big (`lmt`, `nmt_bens`), but they are themselves made of sub-structs, so a page can be any node in the tree, e.g. `lmt.premia` (section 2, "Subsystems form a tree").
 * **Curated subsystems such as `SimpleParams` and `UBIParams` stay.**
   * They take fields from several sub-structs, and the server maps them across, as `map_simple_to_full!` does now.
   * A curated page and a direct page are equally complete sets. The difference is only in how the server applies them to the base.
@@ -133,11 +133,13 @@ GET  /models                                   models on this server
 GET  /models/{model}                           with its editions
 GET  …/                                        edition: subsystems and roles, scenario limits, capabilities, versions
 
-GET  …/subsystems/{subsys}/description         the description tree (v1's params/info)
-GET  …/subsystems/{subsys}/sets                list of named parameter sets on offer (may be empty)
-GET  …/subsystems/{subsys}/sets/{set}          one set's values, by name or id (v1's params/get)
-POST …/subsystems/{subsys}/validate            check a set without storing it (v1's params/validate)
-POST …/subsystems/{subsys}/sets                store a set: 201 with its id, or 422 with every error (v1's params/set)
+GET  …/subsystems                              the top of the subsystem tree
+GET  …/subsystems/{path}                       one node: its own fields' descriptions, plus its child subsystems
+GET  …/subsystems/{path}/description           the description tree from this node down (v1's params/info)
+GET  …/subsystems/{path}/sets                  list of named parameter sets on offer (may be empty)
+GET  …/subsystems/{path}/sets/{set}            one set's values, by name or id (v1's params/get)
+POST …/subsystems/{path}/validate              check a set without storing it (v1's params/validate)
+POST …/subsystems/{path}/sets                  store a set: 201 with its id, or 422 with every error (v1's params/set)
 
 GET  …/outputs                                 the output catalogue (v1's output/info)
 
@@ -149,6 +151,19 @@ GET  …/runs/{run}/outputs/{item}?format=svg    one output (v1's output/fetch)
 GET  …/runs/{run}/bundle.zip                   everything (v1's phunpack)
 ```
 
+### Subsystems form a tree
+
+Subsystems can nest, following the model's own structure. In ScotBen's case:
+
+* `{path}` is a dotted path down the struct tree, e.g. `lmt`, `lmt.premia` or `nmt_bens.carers`.
+* **Any node can be a page.** A set stored at a node is that whole struct, children included, converted to JSON as it stands. No new structs need writing or maintaining for the API.
+* **Choosing a node replaces Graham's `set_page` instruction.**
+  * In this API the node is part of the URL, so the server keeps no "current page" for each user.
+  * A client that wants to work only on `lmt` subsystems simply uses paths under `lmt`.
+* **Curated pages such as `SimpleParams` sit at the top level** beside the struct nodes, marked `origin: curated`.
+* **Overlapping pages in one scenario are refused**: e.g. `lmt` and `lmt.premia`, or `SimpleParams` and `it` where both set `it.non_savings_rates`.
+* **Other models may arrange their subsystems however they like.** A flat list is just a tree with one level.
+
 A run request looks like this:
 
 ```json
@@ -156,8 +171,15 @@ A run request looks like this:
                  { "label": "My reform",   "base": "scotland-2026-27",
                    "system": { "it": "set id", "SimpleParams": "set id" } } ],
   "settings":  { "RunSettings": "set id or name" },
+  "compare":   "first",
   "outputs":   ["dec_gl", "lorenz_curve"] }
 ```
+
+* **`compare` says which scenarios are compared:**
+  * **`"first"`** (the default) compares every scenario with the first;
+  * **`"previous"`** compares each scenario with the one before it, giving a cumulative decomposition. An example is IFS's "Ten years of Mrs Thatcher", where each stage of reform is set against the one before. The order of the scenarios then matters, and the client controls it;
+  * **an explicit list of pairs**, e.g. `[[0, 2], [1, 2]]`, covers any other case.
+  * With a single scenario, `compare` is ignored.
 
 * **`base` names a complete named set.** It's optional for models whose pages make up a whole system on their own, or that have no base system at all.
 * **Page sets in `system` replace the matching parts of the base, in the order given.** Two pages that set the same field are refused with 422, not resolved silently.
@@ -281,12 +303,16 @@ PolicyEngine becomes one model, `policyengine-uk`, with one edition per PolicyEn
 
 ## 8. Decisions still open
 
-1. **The name** of the spec project.
-2. **The licences.**
-3. **The adapter's language** (Python or Julia).
-4. **Version numbering** (I'd use 0.x).
-5. **Rules for runs with more than two scenarios:** is every scenario compared with the first, are all pairs compared, or does the client name the pairs?
-6. **Whether help text is inline Markdown or a link,** or either.
-7. **ScotBen's pages:** which sub-structs of `TaxBenefitSystem` become pages as they stand, and how `lmt` and `nmt_bens` are split.
+1. **The name** of the spec project. "Microapi" was suggested. "Micro API" is already a common term for small web services, so the name will be hard to search for. Something more distinctive is under discussion.
 
-Decided on 17 December: clients always send complete page sets, never diffs. Any comparison with the base is done on the server.
+### Decided
+
+* **17 December:**
+  * Clients always send complete page sets, never diffs. Any comparison with the base is done on the server.
+* **18 December:**
+  * **Adapter language:** Python, as a separate server.
+  * **Licence:** MIT throughout, for the spec text as well as the code.
+  * **Version numbering:** 0.x until a second engine implements the spec.
+  * **Runs with several scenarios:** `compare` takes `first` (the default), `previous` (cumulative), or explicit pairs (section 2).
+  * **Help text:** CommonMark Markdown in a JSON string. Clients must render it with raw HTML turned off, or sanitise the result, because Markdown can carry `<script>`.
+  * **ScotBen's pages:** subsystems form a tree that follows the existing structs. Any node can be a page, and the node is chosen by path in the URL (section 2).
