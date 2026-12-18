@@ -212,7 +212,8 @@ untouched).
 4. **LibPQ sends `nothing` as the string "nothing",** not SQL NULL. Pass `missing`.
 5. **Oxygen exports a `get`** that hides `Base.get`, so the v2 code writes `Base.get`, as v1
    does.
-6. **`src/uses.jl`** now accepts either `Incomes` (ScotBen 0.2) or `STBIncomes` (0.1.7).
+6. **`src/uses.jl`** uses `Incomes` in place of `STBIncomes`, which ScotBen 0.2 removed. (For a
+   while it accepted either; Graham removed the fallback on 18 December.)
 
 ### Gaps in the spec found while implementing
 

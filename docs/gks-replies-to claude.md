@@ -8,7 +8,9 @@
 4. Version numbering (I'd use 0.x). sounds fine.
 
 5. Rules for runs with more than two scenarios: is every scenario compared with the first, are all pairs compared, or
-does the client name the pairs?
+does the client name the pairs? Perhaps both optionally "compare to first", or "compare cumulatively". He's an old
+example of comparing cumulatively that works quite well:
+https://ifs.org.uk/journals/ten-years-mrs-thatcher-distributional-consequences
 
 6. Whether help text is inline Markdown or a link, or either: markdown, since you could always embed links in it. Or
 does some other format work better with JSON?

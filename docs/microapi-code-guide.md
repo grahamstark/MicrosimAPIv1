@@ -204,7 +204,7 @@ What happens when the basic-income page asks for a run in which the basic rate i
 * **`src/MicrosimAPIv1.jl` and `src/loadall.jl`:** include the eight files and define
   `initialise_microapi!()`. `doserve` and `testserve` call it before `serve`.
 * **`bin/runner-listener.jl`:** also starts two microapi queue handlers.
-* **`src/uses.jl`:** loads `Incomes` (ScotBen 0.2) or `STBIncomes` (0.1.7).
+* **`src/uses.jl`:** `using .Incomes` in place of `using .STBIncomes`, which ScotBen 0.2 removed.
 * **`test/runtests.jl`:** runs the three new test files.
 
 ## A bug fixed on 18 December
@@ -242,8 +242,7 @@ outside.
 
 ## Current state
 
-On 18 December the full conformance suite passed, including a real run, on both:
-
-* the `claude-dev` branches of ScotBen and MicroVisualisations, with `LocalPreferences.toml`
-  pointing at the December data;
-* released ScotBen 0.1.7.
+On 18 December the full conformance suite passed, including a real run, on the `claude-dev`
+branches of ScotBen and MicroVisualisations, with `LocalPreferences.toml` pointing at the
+December data. It had passed on released ScotBen 0.1.7 earlier the same day, but the code no
+longer loads with 0.1.7, which has no `Incomes` module.

@@ -41,12 +41,7 @@ using .RunSettings
 using .SFCBehavioural
 using .SimplePovertyCounts: GroupPoverty
 using .SingleHouseholdCalculations
-# ScotBen 0.2 replaced STBIncomes with Incomes; accept either
-if isdefined( ScottishTaxBenefitModel, :Incomes )
-    using .Incomes
-else
-    using .STBIncomes
-end
+using .Incomes
 using .STBOutput
 using .STBParameters
 using .Utils
